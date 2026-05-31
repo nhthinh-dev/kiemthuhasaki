@@ -70,43 +70,21 @@ public class HomePage {
         searchBox.sendKeys(org.openqa.selenium.Keys.BACK_SPACE);
         searchBox.sendKeys(keyword);
         
-        // Cố gắng tìm và click nút kính lúp thực sự bằng mô phỏng Chuột thật (Native Click)
-        boolean clickedSearch = false;
+        // Để bypass hoàn toàn tính năng Auto-suggest (tránh bị nhảy sang trang /danh-muc/),
+        // Chúng ta không dùng phím ENTER nữa (vì JS của web sẽ bắt phím ENTER và tự nhảy).
+        // Thay vào đó, dùng Javascript để click thẳng vào nút kính lúp ẩn bên dưới.
         try {
-            // 1. Tìm Form chứa ô tìm kiếm hiện tại
-            WebElement form = searchBox.findElement(By.xpath("./ancestor::form"));
-            // 2. Tìm nút submit (Kính lúp) bên trong Form đó
-            WebElement searchBtn = form.findElement(By.xpath(".//button[@type='submit']"));
-            
-            // 3. Dùng Actions để Di chuyển chuột vào nút và Click (kích hoạt các sự kiện mousedown, blur như người thật)
-            org.openqa.selenium.interactions.Actions actions = new org.openqa.selenium.interactions.Actions(driver);
-            actions.moveToElement(searchBtn).click().perform();
-            
-            clickedSearch = true;
-            System.out.println(">>> Đã tìm kiếm trực tiếp : " + keyword);
-            
+            Thread.sleep(500); // Đợi nửa giây cho JS của web ổn định
+            WebElement form = searchBox.findElement(org.openqa.selenium.By.xpath("./ancestor::form"));
+            WebElement searchBtn = form.findElement(org.openqa.selenium.By.xpath(".//button[@type='submit']"));
+            org.openqa.selenium.JavascriptExecutor js = (org.openqa.selenium.JavascriptExecutor) driver;
+            js.executeScript("arguments[0].click();", searchBtn);
+            System.out.println(">>> Đã tìm kiếm : " + keyword);
         } catch (Exception e) {
-            // Nếu không dùng được chuột thì fallback sang click Javascript
-            try {
-                org.openqa.selenium.JavascriptExecutor js = (org.openqa.selenium.JavascriptExecutor) driver;
-                List<WebElement> searchBtns = driver.findElements(By.cssSelector("button[class*='search'], button.btn-search, form button, .icon-search, button[aria-label*='Search']"));
-                for (WebElement btn : searchBtns) {
-                    if (btn.isDisplayed()) {
-                        js.executeScript("arguments[0].click();", btn);
-                        clickedSearch = true;
-                        System.out.println(">>> Đã tìm kiếm trực tiếp (JS click kính lúp): " + keyword);
-                        break;
-                    }
-                }
-            } catch (Exception ex) {}
+            System.err.println("Không thể click JS, fallback sang submit form...");
+            searchBox.submit();
         }
 
-        // Fallback cuối cùng: Bấm Enter
-        if (!clickedSearch) {
-            searchBox.sendKeys(org.openqa.selenium.Keys.ENTER);
-            System.out.println(">>> Đã tìm kiếm trực tiếp : " + keyword);
-        }
-        
         // Đợi trang kết quả load
         try { Thread.sleep(3000); } catch (InterruptedException ignored) {}
         

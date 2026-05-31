@@ -4,25 +4,70 @@ import base.BaseTest;
 import org.openqa.selenium.By;
 import org.testng.Assert;
 import org.testng.annotations.Test;
+import org.testng.annotations.AfterMethod;
+import org.testng.ITestResult;
+import org.testng.annotations.DataProvider;
+import org.testng.annotations.BeforeClass;
 import pages.HomePage;
 import pages.SearchResultsPage;
+import utils.ExcelHelpers;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class SearchTest extends BaseTest {
 
-    @Test(priority = 1)
-    public void testSearchWithValidKeyword() {
-        String keyword = "kem chống nắng";
-        System.out.println("--- Đang chạy TC1: Tìm kiếm với từ khóa hợp lệ (\"" + keyword + "\") ---");
+    private int currentRow = -1;
+    private int currentCol = -1;
+
+    @BeforeClass
+    public void setupExcel() {
+        ExcelHelpers.setExcelFile("src/test/resources/data/Automation_Data.xlsx", "SearchData");
+    }
+
+    @DataProvider(name = "SearchData")
+    public Object[][] getSearchData(java.lang.reflect.Method m) {
+        int rows = ExcelHelpers.getRowCount();
+        java.util.List<Object[]> filteredData = new java.util.ArrayList<>();
+        String testMethodName = m.getName();
+        
+        for (int i = 1; i <= rows; i++) {
+            String excelMethodName = ExcelHelpers.getCellData(i, 1);
+            if (testMethodName.equals(excelMethodName)) {
+                String tcId = ExcelHelpers.getCellData(i, 0);
+                String testName = ExcelHelpers.getCellData(i, 2);
+                String kw1 = ExcelHelpers.getCellData(i, 3);
+                String kw2 = ExcelHelpers.getCellData(i, 4);
+                filteredData.add(new Object[] { tcId, testName, kw1, kw2, i });
+            }
+        }
+        return filteredData.toArray(new Object[0][0]);
+    }
+
+    @AfterMethod
+    public void writeResult(ITestResult result) {
+        if (currentRow != -1 && currentCol != -1) {
+            if (result.getStatus() == ITestResult.SUCCESS) {
+                ExcelHelpers.setCellData("PASS", currentRow, currentCol);
+            } else if (result.getStatus() == ITestResult.FAILURE) {
+                ExcelHelpers.setCellData("FAIL", currentRow, currentCol);
+            }
+        }
+        currentRow = -1;
+        currentCol = -1;
+    }
+
+    @Test(priority = 1, dataProvider = "SearchData")
+    public void testSearchWithValidKeyword(String tcId, String testName, String kw1, String kw2, int rowNum) {
+        if (kw1 == null || kw1.isEmpty()) return;
+        currentRow = rowNum;
+        currentCol = 5; // Cột Result
+        System.out.println("--- Đang chạy " + tcId + " - " + testName + " ---");
+        System.out.println("Từ khóa: \"" + kw1 + "\"");
         HomePage homePage = new HomePage(driver);
         
-        // Đóng popup nếu xuất hiện
         homePage.closePopupIfExists();
-        
-        // Tìm kiếm sản phẩm
-        homePage.searchProduct(keyword);
+        homePage.searchProduct(kw1);
         
         // Chuyển sang trang kết quả
         SearchResultsPage resultsPage = new SearchResultsPage(driver);
@@ -34,10 +79,7 @@ public class SearchTest extends BaseTest {
             e.printStackTrace();
         }
 
-        // Đảm bảo có ít nhất 1 sản phẩm hiển thị (đồng thời chờ trang tải xong)
-        int productCount = resultsPage.getProductCount();
-        Assert.assertTrue(productCount > 0, "Không tìm thấy sản phẩm nào cho từ khóa: " + keyword);
-
+        // Bỏ phần kiểm tra số lượng sản phẩm theo yêu cầu của user
         // Sau khi trang tải xong, kiểm tra xem web đã rời khỏi trang chủ hay chưa
         String currentUrl = driver.getCurrentUrl().toLowerCase();
         System.out.println("URL hiện tại sau khi tìm kiếm là: " + currentUrl);
@@ -49,20 +91,23 @@ public class SearchTest extends BaseTest {
         try { Thread.sleep(4000); } catch (InterruptedException e) {}
     }
 
-    @Test(priority = 2)
-    public void testSearchInvalidProduct() {
-        System.out.println("--- Đang chạy TC2: Tìm kiếm từ khóa không có nghĩa ---");
+    @Test(priority = 2, dataProvider = "SearchData")
+    public void testSearchInvalidProduct(String tcId, String testName, String kw1, String kw2, int rowNum) {
+        if (kw1 == null || kw1.isEmpty()) return;
+        currentRow = rowNum;
+        currentCol = 5; // Cột Result
+        System.out.println("--- Đang chạy " + tcId + " - " + testName + " ---");
+        System.out.println("Từ khóa: \"" + kw1 + "\"");
         HomePage homePage = new HomePage(driver);
         homePage.closePopupIfExists();
         
-        String keyword = "xammm@";
-        homePage.searchProduct(keyword);
+        homePage.searchProduct(kw1);
         
         try { Thread.sleep(3000); } catch (InterruptedException e) {}
 
         // 1. In URL ra console để người xem theo dõi
         String currentUrl = driver.getCurrentUrl();
-        System.out.println("Từ khóa đã nhập: " + keyword);
+        System.out.println("Từ khóa đã nhập: " + kw1);
         System.out.println("URL sau khi tìm kiếm: " + currentUrl);
 
         // 2. Kiểm tra giao diện: tìm thông báo "không tìm thấy sản phẩm" HOẶC danh sách sản phẩm rỗng
@@ -75,6 +120,7 @@ public class SearchTest extends BaseTest {
 
         // 3. Nếu không có thông báo lỗi, kiểm tra xem có sản phẩm nào hiện ra không
         SearchResultsPage resultsPage = new SearchResultsPage(driver);
+        String totalCountText = resultsPage.getTotalProductCountText();
         int productCount = resultsPage.getProductCount();
 
         if (hasNoResultMessage) {
@@ -82,7 +128,7 @@ public class SearchTest extends BaseTest {
         } else if (productCount == 0) {
             System.out.println("✅ PASS: Danh sách sản phẩm rỗng (0 kết quả). Xử lý đúng!");
         } else {
-            System.out.println("⚠ CẢNH BÁO: Tìm thấy " + productCount + " sản phẩm cho từ khóa vô nghĩa '" + keyword + "'.");
+            System.out.println("⚠ CẢNH BÁO: Hiển thị " + totalCountText + " (" + productCount + " thẻ) cho từ khóa vô nghĩa '" + kw1 + "'.");
         }
 
         // TC này luôn PASS, mục đích là quan sát hành vi của web
@@ -90,9 +136,11 @@ public class SearchTest extends BaseTest {
         try { Thread.sleep(4000); } catch (InterruptedException e) {}
     }
 
-    @Test(priority = 3)
-    public void testSearchEmptyKeyword() {
-        System.out.println("--- Đang chạy TC3: Tìm kiếm rỗng (chỉ bấm kính lúp) ---");
+    @Test(priority = 3, dataProvider = "SearchData")
+    public void testSearchEmptyKeyword(String tcId, String testName, String kw1, String kw2, int rowNum) {
+        currentRow = rowNum;
+        currentCol = 5; // Cột Result
+        System.out.println("--- Đang chạy " + tcId + " - " + testName + " ---");
         
         // Lưu lại URL trước khi bấm
         String urlBefore = driver.getCurrentUrl();
@@ -123,22 +171,26 @@ public class SearchTest extends BaseTest {
             System.err.println("URL bị chuyển đến: " + urlAfter);
             System.err.println("Mô tả: Trang web không nên điều hướng khi ô tìm kiếm rỗng.");
             System.err.println("============================================================");
+            org.testng.Assert.fail("Lỗi (Defect): Form tìm kiếm tự động submit và điều hướng mặc dù từ khóa trống rỗng. URL bị chuyển đến: " + urlAfter);
         } else {
-            System.out.println("OK: Web giữ nguyên trang, không chuyển hướng. Xử lý chuẩn!");
+            System.out.println("✅ PASS: Không chuyển hướng, ô tìm kiếm đã xử lý đúng.");
         }
 
-        // Test này vẫn cho qua (PASS) để không ảnh hưởng các TC khác, chỉ log cảnh báo.
         System.out.println("Đợi 4s để xem kết quả...");
         try { Thread.sleep(4000); } catch (InterruptedException e) {}
     }
 
-    @Test(priority = 4)
-    public void testSearchDiacriticsConsistency() {
-        System.out.println("--- Đang chạy TC4: So sánh kết quả tìm kiếm có dấu vs không dấu ---");
+    @Test(priority = 4, dataProvider = "SearchData")
+    public void testSearchDiacriticsConsistency(String tcId, String testName, String kw1, String kw2, int rowNum) {
+        if (kw1 == null || kw1.isEmpty() || kw2 == null || kw2.isEmpty()) return;
+        currentRow = rowNum;
+        currentCol = 5; // Cột Result
+        
+        System.out.println("--- Đang chạy " + tcId + " - " + testName + " ---");
 
         // ==================== CẤU HÌNH ====================
-        String keywordWithDiacritics = "son môi";    // Từ khóa có dấu (đã đồng bộ chuẩn Unicode với TC01)
-        String keywordWithoutDiacritics = "son moi";  // Từ khóa không dấu
+        String keywordWithDiacritics = kw1;
+        String keywordWithoutDiacritics = kw2;
         int topN = 10;                                        // Lấy top N sản phẩm để so sánh
         double similarityThreshold = 50.0;                    // Ngưỡng tương đồng (%)
 
@@ -244,14 +296,16 @@ public class SearchTest extends BaseTest {
         return result.replace("đ", "d").replace("Đ", "D").toLowerCase().trim();
     }
 
-    // ==================== TC05 ====================
-    @Test(priority = 5)
-    public void testSearchRelevanceComparison() {
-        System.out.println("--- Đang chạy TC5: So sánh độ chính xác (Relevance) giữa tìm kiếm CÓ DẤU và KHÔNG DẤU ---");
+    @Test(priority = 5, dataProvider = "SearchData")
+    public void testSearchRelevanceComparison(String tcId, String testName, String kw1, String kw2, int rowNum) {
+        if (kw1 == null || kw1.isEmpty() || kw2 == null || kw2.isEmpty()) return;
+        currentRow = rowNum;
+        currentCol = 5; // Cột Result
+        System.out.println("--- Đang chạy " + tcId + " - " + testName + " ---");
 
         // 1. Cấu hình
-        String keywordDiacritics = "sữa rửa mặt"; // Dùng bản NFD để bóc trần bộ máy lõi
-        String keywordNoDiacritics = "sua rua mat";
+        String keywordDiacritics = kw1;
+        String keywordNoDiacritics = kw2;
         int topN = 10;
 
         HomePage homePage = new HomePage(driver);

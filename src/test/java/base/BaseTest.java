@@ -10,9 +10,15 @@ import org.testng.annotations.BeforeMethod;
 import java.time.Duration;
 
 import org.openqa.selenium.chrome.ChromeOptions;
+import org.testng.annotations.Listeners;
 
+@Listeners(utils.TestListener.class)
 public class BaseTest {
-    protected WebDriver driver;
+    public WebDriver driver;
+
+    public WebDriver getDriver() {
+        return driver;
+    }
 
     // Chạy MỘT LẦN duy nhất khi bắt đầu chạy file Test (để mở 1 trình duyệt dùng chung)
     @BeforeClass

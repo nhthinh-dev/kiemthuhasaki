@@ -1,107 +1,96 @@
-# Dự án Kiểm thử Tự động (Automation Testing) - Website Hasaki.vn
+# Hasaki Automation Testing Framework 🚀
 
-Dự án này sử dụng **Selenium WebDriver** kết hợp với **Java** và **TestNG** để thực hiện kiểm thử tự động toàn diện các chức năng cốt lõi trên trang thương mại điện tử mỹ phẩm Hasaki.vn. Với 24 Test Cases (TCs) được thiết kế từ cơ bản đến phức tạp (như monkey testing, thuật toán word overlap), dự án bao phủ phần lớn các luồng nghiệp vụ của người dùng thực.
-
----
-
-## 🛠 Công nghệ sử dụng
-- **Ngôn ngữ:** Java (JDK 21+)
-- **Framework kiểm thử:** TestNG
-- **Thư viện Automation:** Selenium WebDriver
-- **Quản lý Driver:** WebDriverManager
-- **Quản lý dự án:** Maven
-- **Mô hình thiết kế:** Page Object Model (POM) nâng cao
+Dự án kiểm thử tự động toàn diện cho hệ thống thương mại điện tử **Hasaki.vn**, được xây dựng dựa trên ngôn ngữ **Java**, thư viện **Selenium WebDriver**, framework **TestNG**, áp dụng mô hình thiết kế **Page Object Model (POM)** và phương pháp **Data-Driven Testing (DDT)** thông qua Excel.
 
 ---
 
-## 📁 Cấu trúc thư mục (Page Object Model - POM)
+## 📂 1. Cấu trúc thư mục (Directory Structure)
 
-Dự án áp dụng mô hình thiết kế POM chuẩn xác, tách biệt hoàn toàn phần tương tác giao diện (UI) và phần logic kiểm thử (Tests). Điều này giúp code dễ đọc, tái sử dụng tốt, và dễ dàng bảo trì khi UI của trang web thay đổi.
+Dự án được tổ chức chặt chẽ theo chuẩn công nghiệp để dễ dàng bảo trì và mở rộng:
 
 ```text
-src/test/java/
- ├── base/
- │   └── BaseTest.java               # Lõi hệ thống: Setup Browser, Timeout, Chrome Profile, TearDown
- ├── pages/                          # (Page Objects) Nơi chứa Locators và Hàm tương tác UI
- │   ├── HomePage.java               # Trang chủ (Tìm kiếm phức tạp, Đóng popup, Icon giỏ hàng)
- │   ├── SearchResultsPage.java      # Trang kết quả tìm kiếm (Bắt thẻ sản phẩm, Lấy tên/giá, Lọc nâng cao)
- │   ├── ProductDetailsPage.java     # Trang chi tiết sản phẩm (Xử lý hàng hết kho, Tăng số lượng, Add to Cart)
- │   └── CartPage.java               # Trang giỏ hàng (Đếm tổng tiền, Tăng/Giảm/Xóa sản phẩm, Đợi API)
- └── tests/                          # Nơi gọi các hàm từ Page Objects để Assert (Kiểm chứng)
-     ├── SearchTest.java             
-     ├── DeterministicFilterTest.java
-     ├── RandomFilterTest.java       
-     ├── CartManagementTest.java     
-     └── AddToCartTest.java          
+src/test/
+├── java/
+│   ├── base/           # Nền tảng cốt lõi
+│   │   └── BaseTest.java
+│   ├── pages/          # Các lớp đại diện cho giao diện web (POM)
+│   │   ├── HomePage.java
+│   │   ├── SearchResultsPage.java
+│   │   ├── ProductDetailsPage.java
+│   │   └── CartPage.java
+│   ├── tests/          # Nơi chứa các kịch bản kiểm thử (Test Cases)
+│   │   ├── SearchTest.java
+│   │   ├── DeterministicFilterTest.java
+│   │   ├── CartManagementTest.java
+│   │   └── AddToCartTest.java
+│   └── utils/          # Công cụ tiện ích hỗ trợ framework
+│       ├── ExcelHelpers.java
+│       ├── ExtentManager.java
+│       └── TestListener.java
+└── resources/
+    └── data/           # Thư mục chứa dữ liệu đầu vào (Excel)
+        └── Automation_Data.xlsx
 ```
 
 ---
 
-## ⚙️ CƠ CHẾ HOẠT ĐỘNG & MỐI LIÊN HỆ CỦA TỪNG TESTCASE
+## 🏗️ 2. Mối liên hệ giữa các Classes (Architecture Relationship)
 
-Dưới đây là sơ đồ luồng hoạt động chi tiết của mã nguồn, mô tả chính xác Testcase nào đang gọi đến hàm nào trong mô hình POM, và cách chúng phối hợp với nhau để tạo ra một kịch bản hoàn chỉnh. Mọi Testcase đều kế thừa từ `BaseTest.java` (được tự động khởi tạo Chrome và điều hướng về trang chủ trước mỗi vòng test thông qua `@BeforeMethod`).
+1. **`BaseTest` (Gốc rễ)**: Mọi class trong thư mục `tests/` đều phải kế thừa (extends) `BaseTest`. Nó chịu trách nhiệm khởi tạo trình duyệt (Setup) và đóng trình duyệt (Teardown) tự động. Trước khi chạy, nó cũng gọi hàm từ `ExcelHelpers` để đảm bảo file dữ liệu đã sẵn sàng.
+2. **`pages/*` (Giao diện)**: Chứa các hàm tương tác vật lý với trình duyệt (Click, Gõ phím, Chờ đợi). Các class ở `tests/` không được phép gọi trực tiếp các lệnh `driver.findElement`, mà phải "nhờ" thông qua các class ở thư mục `pages/`.
+3. **`ExcelHelpers` (Trạm dữ liệu)**: Cầu nối giữa các file `tests/*` và file `Automation_Data.xlsx`. Nó cung cấp dữ liệu đầu vào cho các `@DataProvider` của TestNG và nhận kết quả trả về để ghi ngược (Write) vào Excel.
+4. **`ExtentManager` & `TestListener` (Nhà báo cáo)**: Lắng nghe âm thầm trong quá trình chạy. Hễ có một kịch bản PASS hoặc FAIL, chúng sẽ tự động thu thập thông tin để vẽ lên bản báo cáo HTML cuối cùng.
 
-### 1. Kịch bản Tìm kiếm (`SearchTest.java`)
-File này tập trung kiểm tra bộ máy tìm kiếm của Hasaki, sử dụng chủ yếu `HomePage` và `SearchResultsPage`.
+---
 
-* **TC01: Tìm kiếm từ khóa hợp lệ (`testSearchWithValidKeyword`)**
-  - **Luồng gọi hàm:** Khởi tạo `HomePage` -> Gọi `homePage.closePopupIfExists()` để dọn dẹp quảng cáo -> Gọi `homePage.searchProduct("kem chống nắng")` để điền từ khóa và giả lập ấn Enter -> Khởi tạo `SearchResultsPage` -> Gọi `resultsPage.getProductCount()` để đếm số lượng thẻ HTML sản phẩm.
-  - **Mối liên hệ:** Testcase dùng số đếm trả về từ `SearchResultsPage` để Assert (xác minh) rằng số lượng lớn hơn 0 và URL đã thay đổi.
+## ⚙️ 3. Luồng hoạt động lõi (Core Execution Flow)
 
-* **TC02 & TC03: Từ khóa không có nghĩa & Từ khóa rỗng**
-  - **Luồng gọi hàm:** Tương tự TC01, nhưng TC03 sẽ không gọi hàm nhập text thông thường mà gọi trực tiếp Javascript để ấn nút kính lúp nhằm kiểm tra lỗi điều hướng (Redirect).
-  
-* **TC04: Tính nhất quán Tiếng Việt (Có dấu vs Không dấu)**
-  - **Luồng gọi hàm:** Gọi `homePage.searchProduct()` với từ khóa có dấu -> Gọi `resultsPage.getTopProductTitles(10)` để lấy danh sách tên 10 sản phẩm đầu tiên -> Lệnh `driver.get()` quay về trang chủ -> Lặp lại bước search với từ khóa không dấu -> Lấy danh sách Top 10 mới.
-  - **Mối liên hệ:** File test thực hiện vòng lặp 2 danh sách trả về từ `SearchResultsPage` để tìm tập hợp giao nhau (Intersection), qua đó Assert tính nhất quán của hệ thống.
+Luồng hoạt động của một kịch bản kiểm thử mang tính chất Data-Driven (ví dụ: `SearchTest` hoặc `DeterministicFilterTest`) diễn ra như sau:
 
-* **TC05: Chẩn đoán độ chính xác (Search Relevance)**
-  - **Luồng gọi hàm:** Giống TC04 nhưng tích hợp thêm hàm `removeDiacritics(String)` được định nghĩa ngay trong `SearchTest.java`.
-  - **Mối liên hệ:** Các Text tên sản phẩm thô lấy từ `resultsPage.getTopProductTitles()` sẽ được truyền vào hàm nội bộ `evaluateRelevance()` để Tokenize (cắt chữ) và tính tỷ lệ % trùng khớp theo thuật toán Word Overlap.
+1. **Khởi tạo (Pre-condition):** 
+   * TestNG kích hoạt `@BeforeSuite` trong `BaseTest`. 
+   * Gọi hàm `ExcelHelpers.createDataFileIfNotExists()`. Nếu phát hiện không có file Excel, hệ thống sẽ tự động vẽ ra một file mới tinh chứa toàn bộ các kịch bản test (Self-healing data).
+   * Mở trình duyệt Chrome.
+2. **Nạp Dữ liệu (Data Fetching):**
+   * Hàm `@DataProvider` đọc file Excel, lọc ra các dòng dữ liệu có cột `Test_Method` khớp với tên hàm `@Test` đang chuẩn bị chạy.
+3. **Thực thi (Execution):**
+   * Hàm `@Test` nhận dữ liệu (Từ khóa, Hãng, Giá...) được truyền vào dưới dạng tham số (parameters).
+   * File Test khởi tạo đối tượng Page Object (ví dụ `HomePage`).
+   * Gọi các phương thức nghiệp vụ (ví dụ `homePage.searchProduct(keyword)`).
+4. **Xác nhận (Assertion):**
+   * Sử dụng `Assert` của TestNG để đối chiếu kết quả trả về từ giao diện với kết quả kỳ vọng.
+5. **Ghi nhận (Reporting & Teardown):**
+   * Chạy vào `@AfterMethod`: File test sẽ gọi `ExcelHelpers.setCellData()` để viết chữ `PASS` hoặc `FAIL` thẳng vào file Excel tại đúng dòng của Test Case đó.
+   * `TestListener` cũng đồng thời ghi log vào file `Test-Report.html`.
 
-### 2. Kịch bản Lọc Cố định (`DeterministicFilterTest.java`)
-File này đánh giá khả năng phản hồi của cây thư mục bộ lọc bên cột Sidebar (Sử dụng chủ yếu `SearchResultsPage`). Để tiết kiệm code, file định nghĩa sẵn hàm nội bộ `searchAndNavigate()` (Gói gọn thao tác mượn `HomePage` để search từ khóa "sua rua mat").
+---
 
-* **TC06 & TC07: Lọc Checkbox (Đơn & Đa bộ lọc)**
-  - **Luồng gọi hàm:** Gọi `searchAndNavigate()` để vào trang kết quả -> Gọi `resultsPage.selectSpecificFilter("Cetaphil")` (Hàm này dùng JavaScript cuộn tới đúng vị trí thẻ chứa chữ Cetaphil và click) -> Gọi `resultsPage.clickApplyButton()`.
-  - **Mối liên hệ đặc biệt:** Nút "Áp dụng" rất nguy hiểm vì tải DOM ngầm (AJAX). Do đó, bên trong hàm `clickApplyButton()`, code sẽ tự động gọi tiếp hàm `waitForProductsToUpdate(oldProducts)` để bắt hệ thống phải đợi đến khi thẻ sản phẩm cũ bị Stale (tiêu hủy) rồi mới chạy tiếp. 
+## 🔍 4. Chi tiết các Hàm quan trọng & Chức năng
 
-* **TC08, TC09 & TC10: Lọc theo khoảng giá (Kể cả giá ngược)**
-  - **Luồng gọi hàm:** Gọi `resultsPage.inputPriceRange(min, max)` -> Gọi `resultsPage.clickApplyButton()`. 
-  - **Mối liên hệ:** Tại `TC10`, kịch bản cố tình truyền Min > Max vào hàm `inputPriceRange`. Sau đó Testcase lấy `driver.getCurrentUrl()` để kiểm tra xem Hasaki có tự động đảo chiều thông số trên URL (Smart Reversal) hay không.
+### A. Tầng Tiện Ích & Base
+* **`ExcelHelpers.createDataFileIfNotExists()`**: Trái tim của tính tự động. Dùng Apache POI để vẽ ra toàn bộ Workbook, Sheet, Row, Cell và đổ dữ liệu mặc định vào nếu người dùng lỡ xóa mất file Excel.
+* **`ExcelHelpers.setCellData()`**: Tìm chính xác tọa độ dòng/cột (rowNum, colNum) trong luồng dữ liệu Excel đang mở, điền trạng thái PASS/FAIL và lưu đè file vật lý.
 
-* **TC11 & TC12: Lọc khuyết giá Min/Max**
-  - **Luồng gọi hàm:** Gọi `resultsPage.inputPriceRange()` với một trong hai tham số là chuỗi rỗng `""`. Bên trong hàm này, thuật toán xử lý thông minh sẽ quy đổi chuỗi rỗng thành hành động xóa sạch (Clear) thẻ input tương ứng bằng JavaScript.
+### B. Tầng Giao Diện (Page Objects)
+* **`HomePage.searchProduct(String keyword)`**: 
+  * *Chức năng:* Gõ từ khóa vào thanh tìm kiếm. 
+  * *Logic đặc biệt:* Được thiết kế tính năng "Bypass Auto-suggest". Thay vì bấm phím `ENTER` (dễ bị Hasaki dùng JS bẻ lái sang trang danh mục), hàm này sử dụng `JavascriptExecutor` chọc thẳng vào nút kính lúp ẩn bên trong form để ép trình duyệt thực hiện một lệnh `Submit` nguyên thủy.
+* **`SearchResultsPage.selectSpecificFilter(String brand)`**:
+  * *Chức năng:* Lọc theo hãng. Có khả năng tự tìm đến vị trí của checkbox có tên hãng tương ứng và tự động cuộn trang (scroll) nếu bị che khuất.
 
-### 3. Kịch bản Lọc Ngẫu nhiên (`RandomFilterTest.java`)
-Mục đích là stress-test cột bộ lọc (Sidebar) bằng Monkey Testing.
+### C. Tầng Kịch Bản (Tests)
+* **Trong `SearchTest.java`**:
+  * `testSearchEmptyKeyword`: Kiểm tra lỗi hệ thống khi từ khóa rỗng. Luồng này sử dụng hàm `@Assert.fail()` để bắt cứng lỗi điều hướng sai của Hasaki và trả về FAIL.
+  * `testSearchDiacriticsConsistency`: Đo lường lỗi nhận diện Tiếng Việt của hệ thống Hasaki bằng cách so sánh số lượng trả về giữa từ khóa có dấu tổ hợp (sửa rửa mặt) và không dấu.
+* **Trong `DeterministicFilterTest.java`**:
+  * `performDynamicFilter`: Hàm Engine xử lý lõi đa năng. Nhận tham số động (Hãng, Min Price, Max Price). Hàm được lập trình thông minh: Phát hiện biến nào rỗng sẽ bỏ qua bước đó, biến nào có dữ liệu sẽ tự động thực thi tick/điền tương ứng trên UI. Các Test Case lẻ (như `testFilterOneBrand`, `testFilterPriceRange`) chỉ việc đóng vai trò gọi lại hàm lõi này để thực thi.
+* **Trong `CartManagementTest.java`**:
+  * Chứa các luồng phức tạp xử lý DOM liên tục thay đổi (Stale Element Reference). Khi tăng/giảm hoặc xóa giỏ hàng, mã nguồn sử dụng cơ chế `Polling` (quét vòng lặp liên tục kết hợp Thread.sleep) để chờ API của web phản hồi và load lại giá tiền mới trước khi tiến hành Assert.
 
-* **TC13, TC14 & TC15: Random Checkbox & Price**
-  - **Luồng gọi hàm:** Gọi `searchAndNavigate()` -> Gọi siêu hàm `resultsPage.getAllAvailableFilters()`. Hàm này quét DOM, dùng Regex loại bỏ số lượng trong ngoặc (Ví dụ `La Roche-Posay (10)` thành `La Roche-Posay`) và trả về 1 List toàn bộ các Filter khả dụng.
-  - **Mối liên hệ:** File test dùng `java.util.Random` để bốc ngẫu nhiên 1-2 giá trị từ List này, sau đó truyền ngược lại vào hàm `resultsPage.selectSpecificFilter(randomFilter)`. Cuối cùng, gọi `resultsPage.getTotalProductCountText()` (Quét dòng tiêu đề chứa tổng số kết quả) để báo cáo log. Nếu lặp qua vòng 2, File test tự ép `driver.get()` về trang chủ để Hard Reset (xả rác RAM).
+---
 
-### 4. Kịch bản Thêm vào Giỏ Hàng (`AddToCartTest.java`)
-Trọng tâm là luồng chuyển tiếp giữa 3 trang: `HomePage` -> `SearchResultsPage` -> `ProductDetailsPage`.
+## 📊 5. Cách xem Báo Cáo (Reports)
 
-* **TC21: Thêm 1 sản phẩm**
-  - **Luồng gọi hàm:** `homePage.searchProduct()` -> Gọi `resultsPage.clickProductByIndex(0)` để bấm vào món đồ đầu tiên -> Trình duyệt nhảy trang -> Khởi tạo `ProductDetailsPage` -> Gọi `detailsPage.clickAddToCart()` -> Gọi `detailsPage.isAddToCartSuccessMessageDisplayed()` để chờ popup.
-
-* **TC22: Chọn số lượng rồi Thêm**
-  - **Luồng gọi hàm:** Đi vào trang chi tiết -> Gọi `detailsPage.getQuantityValue()` để lấy số mặc định -> Chạy vòng lặp gọi `detailsPage.clickIncreaseQuantity()` 2 lần (Hàm này có dự phòng fallback đè lên DOM ảo) -> Gọi `detailsPage.clickAddToCart()`.
-
-* **TC23 & TC24: Quét hàng Hết Kho & Mua Sỉ**
-  - **Luồng gọi hàm:** Đây là luồng logic phức tạp nhất. File Test dùng một vòng lặp `while`. Ở mỗi vòng, nó gọi `resultsPage.clickProductByIndex(currentIndex)`.
-  - **Mối liên hệ:** Khi vào trong `ProductDetailsPage`, nó lập tức gọi `detailsPage.isOutOfStock()` (Quét chữ "Tạm hết hàng").
-    - Nếu trả về `True` (TC23): Gọi cố tình `detailsPage.clickAddToCart()` để test bảo mật xem có bị chọc thủng không.
-    - Nếu trả về `False` (TC24): Mua hàng, sau đó dùng `driver.navigate().back()` để quay lại trang tìm kiếm. Khởi tạo lại `new SearchResultsPage(driver)` (Refresh Object) và tiếp tục quét món thứ hai.
-
-### 5. Kịch bản Quản lý Giỏ Hàng (`CartManagementTest.java`)
-Chuyên xử lý các sự kiện tính toán tiền bạc trên `CartPage`.
-
-* **TC16 & TC17: Tăng/Giảm số lượng**
-  - **Luồng gọi hàm:** Gọi `homePage.goToCart()` (Icon giỏ hàng nằm ở Header nên mọi trang đều gọi được) -> Khởi tạo `CartPage` -> Gọi `cartPage.getFirstProductQuantity()` và `cartPage.getCartTotalPrice()` để lưu dữ liệu gốc.
-  - **Mối liên hệ:** Gọi `cartPage.increaseFirstProductQuantity()` (Bấm dấu cộng). Ngay lập tức phải gọi `cartPage.waitForCartTotalToChange(oldTotal)`. Hàm wait này dùng cơ chế Polling (liên tục quét lấy lại TotalPrice cho đến khi nó thay đổi so với oldTotal) để chặn luồng Test lại, ép kịch bản phải đợi API cập nhật tiền xong mới được Assert.
-
-* **TC18, TC19 & TC20: Xóa sản phẩm & Giỏ hàng trống**
-  - **Luồng gọi hàm:** Lấy số lượng -> Gọi `cartPage.deleteFirstProduct()` (Quét và bấm nút Xóa của dòng thẻ HTML đầu tiên) -> Chờ web reload.
-  - **Mối liên hệ:** Tại TC20 (Xóa sạch), File test đẩy `deleteFirstProduct()` vào vòng lặp `while (currentCount > 0)`. Khi giỏ hàng về 0, nó gọi `cartPage.isCartEmptyMessageDisplayed()`. Hàm này sẽ bòn rút toàn bộ `driver.getPageSource()` (Mã HTML trang) để tìm đoạn text báo rỗng với tốc độ cực nhanh, thay vì phải mất thời gian dò dẫm bằng XPath. Đồng thời assert đảm bảo hàm `getCartItemCount()` trả về 0 (Chứng tỏ không có nút Xóa nào bị rò rỉ (leak) trên UI).
+Sau khi Test hoàn tất, bạn có thể xem kết quả ở 2 nơi:
+1. **Báo cáo Nhanh (Excel Dashboard):** Mở file `src/test/resources/data/Automation_Data.xlsx`. Nhìn vào cột cuối cùng (`Result`), bạn sẽ thấy hệ thống tự động điền trạng thái `PASS` / `FAIL` cho từng kịch bản cụ thể.
+2. **Báo cáo Chuyên sâu (HTML Report):** Mở thư mục `reports/` -> Click chuột phải vào `Test-Report.html` -> Chọn Open in Browser. Tại đây bạn sẽ thấy biểu đồ trực quan, tỷ lệ Pass/Fail và log chi tiết thời gian chạy.
